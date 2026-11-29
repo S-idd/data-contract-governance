@@ -1,8 +1,26 @@
-# Local Development Rules (No Docker)
+# Local Development Rules
 
-## Hard Constraint
-- Docker and Testcontainers are not allowed for this project.
-- All development, testing, and demos must run on local host services only.
+## Supported Run Paths
+DCG supports two equal ways to run the service and the demo locally:
+
+1. **Native (host services)**: `packaging/local` launcher or `spring-boot:run` (see "UI/security smoke"), against a
+   PostgreSQL or SQLite on the host. The service listens on `http://localhost:8080`. This
+   path stays fully supported and must never require Docker.
+2. **Docker Compose**: `docker compose -f docker-compose.yml up -d --build` (see
+   `docs/quickstart-compose.md`). Officially supported on:
+   - macOS ARM64 (Apple Silicon) with Docker Desktop
+   - Windows 11 with WSL2 (linux/amd64) and Docker Desktop's WSL2 backend
+   The contract-service is published on host port `8090` by default
+   (`${DCG_SERVICE_PORT:-8090}`). The container still listens on `8080`.
+   The advisory shadow-inference model is added with the override file:
+   `docker compose -f docker-compose.yml -f docker-compose.shadow-inference.yml up -d --build`.
+   Every base image used by the Compose path must publish both `linux/amd64` and
+   `linux/arm64` (checked by `scripts/ci/check-image-arch.sh`).
+
+## Hard Constraints
+- `./mvnw test` must pass on a machine **without** Docker installed or running.
+- Testcontainers is not allowed. No unit or integration test may depend on a container runtime.
+- Docker is for running the service and demo, never for the Maven test suite.
 
 ## Required Local Services
 - PostgreSQL running locally (example: `localhost:5432`).
@@ -35,18 +53,19 @@ Optional inline JVM properties (equivalent):
 ## Disallowed Patterns
 - Any `org.testcontainers` dependency.
 - Any test path that depends on container runtime.
-- Any docs/commands that assume Docker is installed.
+- Any build, test or native-path doc/command that assumes Docker is installed. Docker
+  commands belong only in the Compose path docs and scripts.
 
 ## Canonical Commands
 
 Build:
 ```bash
-mvn -pl contract-service -am -DskipTests test-compile
+./mvnw -pl contract-service -am -DskipTests test-compile
 ```
 
 Run Postgres-path tests:
 ```bash
-mvn -pl contract-service -am \
+./mvnw -pl contract-service -am \
   -Dtest=CheckRunStorePostgresPathTest,CheckControllerPostgresSuccessIntegrationTest,CheckControllerPostgresAuthFailureIntegrationTest,CheckControllerPostgresNetworkFailureIntegrationTest,CheckControllerPostgresSchemaMismatchIntegrationTest \
   -Dsurefire.failIfNoSpecifiedTests=false \
   test
@@ -54,13 +73,13 @@ mvn -pl contract-service -am \
 
 Run full service tests:
 ```bash
-mvn -pl contract-service -am -Dsurefire.failIfNoSpecifiedTests=false test
+./mvnw -pl contract-service -am -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
 UI/security smoke (local):
 ```bash
 cd contract-service
-APP_UI_ENABLED=true APP_SECURITY_ENABLED=false mvn spring-boot:run
+APP_UI_ENABLED=true APP_SECURITY_ENABLED=false ../mvnw spring-boot:run
 # open http://localhost:8080/ui
 ```
 
@@ -85,8 +104,11 @@ APP_UI_ENABLED=true APP_SECURITY_ENABLED=false mvn spring-boot:run
 - Every user-facing error path must return structured API error payloads.
 
 ## Definition of Local-Ready
-- A developer can:
+- A developer can, without Docker:
   - set three Postgres env vars,
-  - run backend tests,
+  - run backend tests (`./mvnw test`),
   - run the service locally,
-  - access API/UI without Docker.
+  - access API/UI on `http://localhost:8080`.
+- A developer with Docker Desktop (macOS ARM64 or WSL2 amd64) can additionally:
+  - run `docker compose -f docker-compose.yml up -d --build`,
+  - get `UP` from `http://localhost:8090/actuator/health`.

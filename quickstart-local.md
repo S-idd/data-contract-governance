@@ -1,8 +1,10 @@
 # Quickstart (Local Only)
 
-This project runs fully local. Docker/Testcontainers are not required.
+This is the native path: it runs fully on host services and does not need Docker or
+Testcontainers. The service listens on `http://localhost:8080`.
 
-For the Week 6 fresh-machine Docker path, use `docs/quickstart-compose.md`.
+Docker Compose is the other supported path (macOS ARM64 and Windows WSL2 amd64). It publishes
+the service on `http://localhost:8090`; see `docs/quickstart-compose.md`.
 
 ## Fastest Path
 
