@@ -104,7 +104,7 @@ services:
     volumes:
       - ./contracts:/app/contracts:${CONTRACTS_VOLUME_MODE:-rw}
     ports:
-      - "${DCG_SERVICE_PORT:-8080}:8080"
+      - "${DCG_SERVICE_PORT:-8090}:8080"
 
 volumes:
   dcg_postgres_data:

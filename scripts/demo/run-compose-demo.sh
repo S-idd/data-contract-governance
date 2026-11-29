@@ -79,7 +79,7 @@ for required_setting in DCG_DB_USERNAME DCG_DB_PASSWORD DCG_APP_USERNAME DCG_APP
 done
 
 APP_PORT="$(environment_value DCG_SERVICE_PORT)"
-APP_PORT="${APP_PORT:-8080}"
+APP_PORT="${APP_PORT:-8090}"
 APP_USER="$(environment_value DCG_APP_USERNAME)"
 APP_PASSWORD="$(environment_value DCG_APP_PASSWORD)"
 BASE_URL="http://localhost:${APP_PORT}"
