@@ -26,7 +26,7 @@ chmod 600 .env.live-demo
 The checked-in Compose credentials are demonstration-only:
 
 ```bash
-export BASE_URL="http://localhost:8080"
+export BASE_URL="http://localhost:8090"
 export DCG_AUTH_USER="dcg-compose-admin"
 export DCG_AUTH_PASSWORD="dcg-compose-demo-password"
 ```
@@ -73,10 +73,10 @@ curl -fsS -u "$DCG_AUTH_USER:$DCG_AUTH_PASSWORD" "$BASE_URL/checks/$RUN_ID/logs"
 Open these pages while talking through the result:
 
 ```text
-http://localhost:8080/ui
-http://localhost:8080/ui/contracts/orders.created
-http://localhost:8080/ui/checks/<run-id>
-http://localhost:8080/swagger-ui/index.html
+http://localhost:8090/ui
+http://localhost:8090/ui/contracts/orders.created
+http://localhost:8090/ui/checks/<run-id>
+http://localhost:8090/swagger-ui/index.html
 ```
 
 ## 4. Specific Feature: Policy Enforcement

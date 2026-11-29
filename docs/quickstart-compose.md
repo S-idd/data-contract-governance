@@ -53,8 +53,8 @@ Notes:
 
 ## 3) Open the App
 
-- UI: `http://localhost:8080/ui`
-- Swagger: `http://localhost:8080/swagger-ui/index.html`
+- UI: `http://localhost:8090/ui`
+- Swagger: `http://localhost:8090/swagger-ui/index.html`
 
 The initial local-demo credentials are in `.env.live-demo`, created from `config/compose.live-demo.env.example`:
 
@@ -67,7 +67,7 @@ The initial local-demo credentials are in `.env.live-demo`, created from `config
 cp config/compose.live-demo.env.example .env.live-demo
 # Edit .env.live-demo and set your DCG_DB_* and DCG_APP_* values.
 docker compose --env-file .env.live-demo -f docker-compose.yml up --build -d
-curl -fsS http://localhost:8080/actuator/health
+curl -fsS http://localhost:8090/actuator/health
 ```
 
 Submit a sample check run:
@@ -87,7 +87,7 @@ curl -fsS -H "$auth_header" \
     "commitSha":"compose-manual",
     "triggeredBy":"compose-quickstart"
   }' \
-  http://localhost:8080/checks
+  http://localhost:8090/checks
 ```
 
 ## 5) Stop

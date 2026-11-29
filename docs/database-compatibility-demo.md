@@ -58,7 +58,7 @@ Start the main DCG application and PostgreSQL:
 bash scripts/demo/run-compose-demo.sh
 ```
 
-The script authenticates to DCG with `DCG_APP_USERNAME` and `DCG_APP_PASSWORD`, submits a compatibility check, and prints the UI URL. Open `http://localhost:8080/ui` and show the completed check run.
+The script authenticates to DCG with `DCG_APP_USERNAME` and `DCG_APP_PASSWORD`, submits a compatibility check, and prints the UI URL. Open `http://localhost:8090/ui` and show the completed check run.
 
 Then, from another terminal, inspect the same metadata in PostgreSQL. This proves that the UI/API result is durable database metadata, not only an in-memory screen result:
 

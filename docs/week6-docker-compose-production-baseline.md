@@ -59,12 +59,12 @@ docker compose --env-file .env.live-demo -f docker-compose.yml ps
 ## 4) Verify Service Health
 
 ```bash
-curl -fsS http://localhost:8080/actuator/health
+curl -fsS http://localhost:8090/actuator/health
 ```
 
 Open UI:
 
-- `http://localhost:8080/ui`
+- `http://localhost:8090/ui`
 
 Demo-only credentials (from `config/compose.live-demo.env.example`):
 
@@ -78,7 +78,7 @@ auth_header="Authorization: Basic $(printf '%s' "${DCG_APP_USERNAME:?Set DCG_APP
 curl -H "$auth_header" \
   -H "Content-Type: application/json" \
   -d '{"contractId":"orders.created","baseVersion":"v1","candidateVersion":"v2","mode":"BACKWARD","commitSha":"compose-local","triggeredBy":"compose"}' \
-  http://localhost:8080/checks
+  http://localhost:8090/checks
 ```
 
 ## 6) Shutdown
