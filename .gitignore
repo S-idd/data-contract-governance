@@ -44,3 +44,6 @@ examples/spring-boot-realworld-demo/.runtime/
 # Python test and acceptance bytecode
 __pycache__/
 *.py[cod]
+
+# Local presentation deliverables (binary, not source)
+deliverables/
