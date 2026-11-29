@@ -51,7 +51,12 @@ class LauncherLifecycleTest(unittest.TestCase):
         self.assertEqual(self.shell('ready "$3"', url).returncode, 0)
         failed = self.shell('alive() { return 0; }; wait_ready java "$3" 1', url + '/missing')
         self.assertNotEqual(failed.returncode, 0)
-        self.assertIn('health HTTP 404', failed.stderr)
+        self.assertIn('late health probe HTTP 404', failed.stderr)
+        # A readiness timeout is a failure even when the late diagnostic probe gets an HTTP 200.
+        late_ok = self.shell('alive() { return 0; }; ready() { return 1; }; wait_ready java "$3" 1', url)
+        self.assertNotEqual(late_ok.returncode, 0)
+        self.assertIn('readiness deadline reached', late_ok.stderr)
+        self.assertIn('late health probe HTTP 200', late_ok.stderr)
 
     def test_dead_process_returns_without_waiting_for_deadline(self):
         begin = time.monotonic()

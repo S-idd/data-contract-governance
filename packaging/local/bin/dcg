@@ -205,9 +205,9 @@ wait_ready() {
   done
   printf 'DCG: readiness deadline reached for %s (%s); direct IPv4 probe, proxy bypass enabled, curlrc disabled.\n' "$1" "$2" >&2
   alive "$1" || return 1
-  # Preserve a bounded probe diagnostic in the launcher's captured acceptance log.
-  curl -q --noproxy '*' -4 -fsS --connect-timeout 1 --max-time 1 \
-    --output /dev/null --write-out 'DCG: health HTTP %{http_code}\n' "$2" >&2 && return 0
+  # Diagnostic only: record what the endpoint returns now, never change the outcome.
+  curl -q --noproxy '*' -4 -sS --connect-timeout 1 --max-time 1 \
+    --output /dev/null --write-out 'DCG: late health probe HTTP %{http_code}\n' "$2" >&2 || true
   return 1
 }
 advisory_startup_timeout() {
