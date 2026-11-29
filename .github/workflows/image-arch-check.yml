@@ -1,0 +1,27 @@
+name: Image architecture check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "docker/**"
+      - "**/Dockerfile"
+      - "**/*.Dockerfile"
+      - "docker-compose*.yml"
+      - "scripts/ci/check-image-arch.sh"
+      - ".github/workflows/image-arch-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  image-arch:
+    name: Base images publish linux/amd64 and linux/arm64
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check image platforms
+        run: bash scripts/ci/check-image-arch.sh

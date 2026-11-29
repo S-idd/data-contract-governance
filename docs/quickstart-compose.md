@@ -11,8 +11,13 @@ demo credentials from an ignored local environment file; it is not a production 
 
 ## 1) Prerequisites
 
-1. Docker Desktop is installed and running.
+1. Docker Desktop is installed and running. Supported hosts: macOS ARM64 (Apple Silicon) and
+   Windows 11 WSL2 (linux/amd64, Docker Desktop WSL2 backend; run the commands inside the WSL2
+   shell).
 2. You are in the repository root.
+
+The Compose path is optional. The native path in `quickstart-local.md` (port 8080) does not
+need Docker, and `./mvnw test` never needs Docker. See `LOCAL_DEV_RULES.md`.
 
 ## 2) One-Command Start
 
@@ -48,8 +53,8 @@ Notes:
 
 ## 3) Open the App
 
-- UI: `http://localhost:8080/ui`
-- Swagger: `http://localhost:8080/swagger-ui/index.html`
+- UI: `http://localhost:8090/ui`
+- Swagger: `http://localhost:8090/swagger-ui/index.html`
 
 The initial local-demo credentials are in `.env.live-demo`, created from `config/compose.live-demo.env.example`:
 
@@ -62,7 +67,7 @@ The initial local-demo credentials are in `.env.live-demo`, created from `config
 cp config/compose.live-demo.env.example .env.live-demo
 # Edit .env.live-demo and set your DCG_DB_* and DCG_APP_* values.
 docker compose --env-file .env.live-demo -f docker-compose.yml up --build -d
-curl -fsS http://localhost:8080/actuator/health
+curl -fsS http://localhost:8090/actuator/health
 ```
 
 Submit a sample check run:
@@ -82,7 +87,7 @@ curl -fsS -H "$auth_header" \
     "commitSha":"compose-manual",
     "triggeredBy":"compose-quickstart"
   }' \
-  http://localhost:8080/checks
+  http://localhost:8090/checks
 ```
 
 ## 5) Stop

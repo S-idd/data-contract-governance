@@ -280,7 +280,7 @@ Manual path:
 cp config/compose.live-demo.env.example .env.live-demo
 # Edit .env.live-demo and set DCG_DB_* and DCG_APP_* credentials.
 docker compose --env-file .env.live-demo -f docker-compose.yml up --build -d
-curl -fsS http://localhost:8080/actuator/health
+curl -fsS http://localhost:8090/actuator/health
 ```
 
 Stop:
