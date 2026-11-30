@@ -93,7 +93,7 @@ The script creates local-only `.env.sqlite-demo` from `config/compose.sqlite-dem
 Inspect the live metadata target:
 
 ```bash
-curl -fsS http://localhost:8080/actuator/health
+curl -fsS http://localhost:8090/actuator/health
 docker exec dcg-sqlite-service ls -lh /var/lib/dcg/checks.db
 ```
 

@@ -16,8 +16,8 @@ services:
       CHECKS_DB_FAIL_FAST_STARTUP: "true"
       APP_UI_ENABLED: "true"
       APP_SECURITY_ENABLED: "true"
-      APP_SECURITY_USERNAME: ${DCG_APP_USERNAME}
-      APP_SECURITY_PASSWORD: ${DCG_APP_PASSWORD}
+      APP_SECURITY_USERNAME: ${DCG_APP_USERNAME:-dcg-sqlite-admin}
+      APP_SECURITY_PASSWORD: ${DCG_APP_PASSWORD:-change-me-local-demo}
       APP_SECURITY_ROLES: USER,WRITER
       APP_SECURITY_WRITE_ROLE: WRITER
       # Local demo default. Evidence ingestion stays closed; see docs/quickstart-compose.md for OIDC.
@@ -41,7 +41,7 @@ services:
       - ./contracts:/app/contracts:${CONTRACTS_VOLUME_MODE:-rw}
       - dcg_sqlite_data:/var/lib/dcg
     ports:
-      - "127.0.0.1:${DCG_SERVICE_PORT:-8080}:8080"
+      - "127.0.0.1:${DCG_SERVICE_PORT:-8090}:8080"
 
 volumes:
   dcg_sqlite_data:
