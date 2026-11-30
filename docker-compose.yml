@@ -16,7 +16,7 @@ services:
     volumes:
       - dcg_postgres_data:/var/lib/postgresql/data
     ports:
-      - "${DCG_POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${DCG_POSTGRES_PORT:-5433}:5432"
 
   contract-service:
     build:
@@ -63,7 +63,11 @@ services:
       APP_SECURITY_ROLES: ${DCG_APP_ROLES:-USER,WRITER}
       APP_SECURITY_WRITE_ROLE: WRITER
       APP_SECURITY_RETENTION_ROLE: ${APP_SECURITY_RETENTION_ROLE:-RETENTION_ADMIN}
-      APP_SECURITY_EVIDENCE_AUTH_MODE: ${APP_SECURITY_EVIDENCE_AUTH_MODE:-OIDC}
+      # Local demo default: evidence ingestion is closed and the service needs no identity provider.
+      # For OIDC see "Using OIDC with Compose" in docs/quickstart-compose.md.
+      APP_SECURITY_EVIDENCE_AUTH_MODE: ${APP_SECURITY_EVIDENCE_AUTH_MODE:-DISABLED}
+      APP_SECURITY_EVIDENCE_OIDC_ISSUER_URI: ${APP_SECURITY_EVIDENCE_OIDC_ISSUER_URI:-}
+      APP_SECURITY_EVIDENCE_OIDC_AUDIENCE: ${APP_SECURITY_EVIDENCE_OIDC_AUDIENCE:-}
       APP_SECURITY_EVIDENCE_AUTH_ALLOW_BASIC: ${APP_SECURITY_EVIDENCE_AUTH_ALLOW_BASIC:-false}
       CHECKS_EVIDENCE_MAX_PAYLOAD_BYTES: ${CHECKS_EVIDENCE_MAX_PAYLOAD_BYTES:-1048576}
       CHECKS_EVIDENCE_RATE_LIMIT_ENABLED: ${CHECKS_EVIDENCE_RATE_LIMIT_ENABLED:-true}
@@ -104,7 +108,7 @@ services:
     volumes:
       - ./contracts:/app/contracts:${CONTRACTS_VOLUME_MODE:-rw}
     ports:
-      - "${DCG_SERVICE_PORT:-8090}:8080"
+      - "127.0.0.1:${DCG_SERVICE_PORT:-8090}:8080"
 
 volumes:
   dcg_postgres_data:

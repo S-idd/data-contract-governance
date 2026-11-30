@@ -3,7 +3,7 @@
 This is the fastest "fresh machine" path for running Data Contract Governance with:
 
 - `contract-service`
-- PostgreSQL
+- PostgreSQL (host port `127.0.0.1:5433`, set with `DCG_POSTGRES_PORT`; `5432` inside Docker)
 - sample contracts mounted from `./contracts`
 
 This is a reproducible **local demo** only. It publishes ports to the local host and uses
@@ -89,6 +89,40 @@ curl -fsS -H "$auth_header" \
   }' \
   http://localhost:8090/checks
 ```
+
+## Using OIDC with Compose
+
+By default every Compose file sets `APP_SECURITY_EVIDENCE_AUTH_MODE=DISABLED`, so the stack
+starts with no identity provider. In that mode `/checks/evidence` rejects every request
+(evidence ingestion is off), and the service logs one `WARN` line at startup saying the
+setting is for local demo only. Compatibility checks, the UI and the API still work.
+
+To turn on OIDC evidence ingestion, set these variables in your local env file (for example
+`.env.live-demo`). The first three are passed through by `docker-compose.yml`:
+
+| Variable | Value | Maps to |
+|---|---|---|
+| `APP_SECURITY_EVIDENCE_AUTH_MODE` | `OIDC` | `app.security.evidence-auth.mode` |
+| `APP_SECURITY_EVIDENCE_OIDC_ISSUER_URI` | your issuer, e.g. `https://token.actions.githubusercontent.com` | `app.security.evidence-auth.oidc.issuer-uri` |
+| `APP_SECURITY_EVIDENCE_OIDC_AUDIENCE` | the audience your tokens carry, e.g. `dcg-evidence` | `app.security.evidence-auth.oidc.audience` |
+
+OIDC mode also refuses to start without a trusted-issuers list that contains the issuer and
+at least one contract authorization rule. Those are lists, so supply them in a
+`docker-compose.override.yml` (Compose loads it automatically; keep it out of git):
+
+```yaml
+services:
+  contract-service:
+    environment:
+      APP_SECURITY_EVIDENCEAUTH_OIDC_TRUSTEDISSUERS_0: https://token.actions.githubusercontent.com
+      APP_SECURITY_EVIDENCEAUTH_OIDC_CONTRACTAUTHORIZATIONS_0_CONTRACTID: orders.created
+      APP_SECURITY_EVIDENCEAUTH_OIDC_CONTRACTAUTHORIZATIONS_0_REPOSITORIES_0: your-org/your-repo
+      APP_SECURITY_EVIDENCEAUTH_OIDC_CONTRACTAUTHORIZATIONS_0_BRANCHES_0: refs/heads/main
+```
+
+The service fetches the issuer's discovery document at startup, so the container needs
+outbound HTTPS to the issuer. The full property list is in
+`config/evidence-oidc.properties.example`.
 
 ## 5) Stop
 

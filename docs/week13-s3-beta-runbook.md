@@ -20,7 +20,7 @@ The compose stack uses HTTP Basic auth when `APP_SECURITY_ENABLED=true`.
 Postgres runs in Docker and is separate from local Postgres or pgAdmin state.
 
 - Host: `localhost`
-- Port: `5432`
+- Port: `5433` (host side of the Compose stack; `DCG_POSTGRES_PORT`)
 - Database: `contracts`
 - Username: `contracts_app`
 - Password: `change-me`

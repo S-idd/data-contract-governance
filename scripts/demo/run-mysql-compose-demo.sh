@@ -35,7 +35,7 @@ for required_setting in DCG_DB_USERNAME DCG_DB_PASSWORD DCG_MYSQL_ROOT_PASSWORD 
   [[ "$value" != replace-with-* ]] || die "Replace the placeholder for $required_setting in $ENV_FILE"
 done
 
-APP_PORT="$(environment_value DCG_SERVICE_PORT)"; APP_PORT="${APP_PORT:-8080}"
+APP_PORT="$(environment_value DCG_SERVICE_PORT)"; APP_PORT="${APP_PORT:-8090}"
 APP_USER="$(environment_value DCG_APP_USERNAME)"
 APP_PASSWORD="$(environment_value DCG_APP_PASSWORD)"
 BASE_URL="http://localhost:${APP_PORT}"

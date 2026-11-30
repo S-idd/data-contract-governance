@@ -83,3 +83,19 @@ Output:
 Schema compatibility: PASS
 Warnings: [Enum value added: status.SHIPPED]
 ```
+
+## Run the CLI from Docker
+
+The CLI image needs only Docker. It runs as a non-root user with `/work` as its working
+directory, so mount the contracts you want to check under `/work` (read-only is enough):
+
+```bash
+docker build -f docker/contract-cli.Dockerfile -t dcg/contract-cli:local .
+docker run --rm dcg/contract-cli:local --help
+docker run --rm -v "$PWD/contracts:/work/contracts:ro" dcg/contract-cli:local check-compat \
+  --base contracts/orders.created/v1.json \
+  --candidate contracts/orders.created/v2.json \
+  --mode BACKWARD
+```
+
+The exit code is the same as the jar's: `0` for PASS, `1` for an incompatible schema.

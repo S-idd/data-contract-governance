@@ -12,6 +12,9 @@ DCG supports two equal ways to run the service and the demo locally:
    - Windows 11 with WSL2 (linux/amd64) and Docker Desktop's WSL2 backend
    The contract-service is published on host port `8090` by default
    (`${DCG_SERVICE_PORT:-8090}`). The container still listens on `8080`.
+   Its PostgreSQL is published on `127.0.0.1:5433` (`${DCG_POSTGRES_PORT:-5433}`), so it never
+   clashes with a native Postgres or the IEMS stack on `5432`. Inside Docker it is still `5432`.
+   All Compose host ports bind to `127.0.0.1` only.
    The advisory shadow-inference model is added with the override file:
    `docker compose -f docker-compose.yml -f docker-compose.shadow-inference.yml up -d --build`.
    Every base image used by the Compose path must publish both `linux/amd64` and

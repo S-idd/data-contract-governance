@@ -5,6 +5,9 @@
 *.env.*
 config/*.env
 config/*.env.*
+# Compose templates hold placeholders only and are tracked so fresh clones get them.
+# scripts/ci/check-secret-hygiene.sh checks that their secret values stay placeholders.
+!config/compose.*.env.example
 
 # Maven / Java build output
 target/
