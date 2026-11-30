@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -31,6 +33,13 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 @Configuration
 @EnableConfigurationProperties(EvidenceAuthProperties.class)
 public class SecurityConfig {
+  private static final Logger LOG = LoggerFactory.getLogger(SecurityConfig.class);
+
+  static final String EVIDENCE_AUTH_DISABLED_WARNING =
+      "Evidence auth mode is DISABLED: /checks/evidence has no authentication configured and "
+          + "rejects every request. This is meant for local demo only; set "
+          + "APP_SECURITY_EVIDENCE_AUTH_MODE=OIDC (with issuer-uri and audience) for real deployments.";
+
   @Bean
   public SecurityFilterChain securityFilterChain(
       HttpSecurity http,
@@ -43,6 +52,7 @@ public class SecurityConfig {
     http.csrf(csrf -> csrf.disable());
     evidenceAuth.validate();
     EvidenceAuthProperties.Mode evidenceMode = evidenceAuth.getMode();
+    warnIfEvidenceAuthDisabled(evidenceMode);
 
     http.authorizeHttpRequests(auth -> {
       auth.requestMatchers(HttpMethod.POST, "/checks/evidence/retention/run")
@@ -105,6 +115,14 @@ public class SecurityConfig {
     http.formLogin(form -> form.disable());
 
     return http.build();
+  }
+
+  static boolean warnIfEvidenceAuthDisabled(EvidenceAuthProperties.Mode mode) {
+    if (mode != EvidenceAuthProperties.Mode.DISABLED) {
+      return false;
+    }
+    LOG.warn(EVIDENCE_AUTH_DISABLED_WARNING);
+    return true;
   }
 
   private BasicAuthenticationEntryPoint basicEntryPoint() {
