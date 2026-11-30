@@ -16,7 +16,7 @@ services:
     volumes:
       - dcg_postgres_data:/var/lib/postgresql/data
     ports:
-      - "127.0.0.1:${DCG_POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${DCG_POSTGRES_PORT:-5433}:5432"
 
   contract-service:
     build:

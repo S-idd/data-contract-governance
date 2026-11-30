@@ -3,7 +3,7 @@
 This is the fastest "fresh machine" path for running Data Contract Governance with:
 
 - `contract-service`
-- PostgreSQL
+- PostgreSQL (host port `127.0.0.1:5433`, set with `DCG_POSTGRES_PORT`; `5432` inside Docker)
 - sample contracts mounted from `./contracts`
 
 This is a reproducible **local demo** only. It publishes ports to the local host and uses
