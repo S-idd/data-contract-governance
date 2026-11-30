@@ -2,11 +2,11 @@
 # The bucket must be created with S3 Object Lock and versioning enabled. In production,
 # use the workload's IAM role; endpoint overrides, path-style S3, and static keys are rejected.
 CHECKS_EVIDENCE_ARCHIVE_MODE=S3_WORM
-CHECKS_EVIDENCE_ARCHIVE_S3_BUCKET=s3-evidence-testing-1
+CHECKS_EVIDENCE_ARCHIVE_S3_BUCKET=<your-evidence-bucket>
 CHECKS_EVIDENCE_ARCHIVE_S3_PREFIX=evidence
 CHECKS_EVIDENCE_ARCHIVE_S3_REGION=ap-southeast-2
 # Required in prod to prevent writing to a bucket owned by a different AWS account.
-CHECKS_EVIDENCE_ARCHIVE_S3_EXPECTED_BUCKET_OWNER=755395261278
+CHECKS_EVIDENCE_ARCHIVE_S3_EXPECTED_BUCKET_OWNER=123456789012
 # Seven years; the service refuses a value below 2555 days.
 CHECKS_EVIDENCE_ARCHIVE_S3_RETENTION_DAYS=2555
 
