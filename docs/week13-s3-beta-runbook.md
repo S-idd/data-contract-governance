@@ -14,8 +14,8 @@ The compose stack uses HTTP Basic auth when `APP_SECURITY_ENABLED=true`.
 
 - App UI/API username: `dcg-compose-admin`
 - App UI/API password: `dcg-compose-demo-password`
-- UI: `http://localhost:8080/ui`
-- Swagger: `http://localhost:8080/swagger-ui/index.html`
+- UI: `http://localhost:8090/ui`
+- Swagger: `http://localhost:8090/swagger-ui/index.html`
 
 Postgres runs in Docker and is separate from local Postgres or pgAdmin state.
 
@@ -46,13 +46,13 @@ docker compose --env-file .env -f docker-compose.yml ps
 Health is intentionally public:
 
 ```bash
-curl -fsS http://localhost:8080/actuator/health
+curl -fsS http://localhost:8090/actuator/health
 ```
 
 ## 3. Docker API Smoke Curls
 
 ```bash
-export BASE_URL="http://localhost:8080"
+export BASE_URL="http://localhost:8090"
 export DCG_AUTH_USER="${DCG_AUTH_USER:-dcg-compose-admin}"
 export DCG_AUTH_PASSWORD="${DCG_AUTH_PASSWORD:-dcg-compose-demo-password}"
 export CONTRACT_ID="payments.completed.$(date +%s)"

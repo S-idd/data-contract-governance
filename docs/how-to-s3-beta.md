@@ -83,7 +83,7 @@ stack without submitting the normal filesystem-demo check:
 bash scripts/demo/run-s3-beta-demo.sh
 ```
 
-Open the UI at `http://localhost:8080/ui`. Use `DCG_APP_USERNAME` and `DCG_APP_PASSWORD` from
+Open the UI at `http://localhost:8090/ui`. Use `DCG_APP_USERNAME` and `DCG_APP_PASSWORD` from
 `.env.s3-beta` when the browser requests authentication.
 
 ## 5. Seed and verify S3 contract artifacts
