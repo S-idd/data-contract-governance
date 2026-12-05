@@ -148,3 +148,55 @@ docker compose --env-file .env.live-demo -f docker-compose.yml config >/dev/null
 Supported tool and database versions are listed in the [support policy](support-policy.md).
 For production deployment constraints, including MySQL provider validation, read
 [production limitations](production-limitations.md).
+
+## 7) Pre-built images
+
+The `Publish images` workflow (`.github/workflows/publish-images.yml`) publishes two multi-arch
+images (linux/amd64 and linux/arm64) to GitHub Container Registry. Docker picks the right
+architecture automatically on macOS ARM64 and on Windows WSL2 (amd64).
+
+| Image | Built from |
+|---|---|
+| `ghcr.io/s-idd/dcg-contract-service` | `docker/contract-service.Dockerfile` |
+| `ghcr.io/s-idd/dcg-contract-cli` | `docker/contract-cli.Dockerfile` |
+
+Tags:
+
+- `main`: the latest build of the `main` branch.
+- `sha-<7 char commit sha>`: one tag for every published commit, for example `sha-64b07c6`.
+- `<version>` for release tags, for example `4.0.0-rc.1` from the Git tag `v4.0.0-rc.1`.
+
+The packages are public, so `docker pull` needs no login. If a pull is denied, the package's
+visibility has not been switched to Public yet.
+
+There is no `latest` tag. Pin `sha-…` or a version for anything you want to reproduce.
+
+```bash
+docker pull ghcr.io/s-idd/dcg-contract-service:main
+docker pull ghcr.io/s-idd/dcg-contract-cli:main
+```
+
+Run the CLI image against a local contracts folder. Mount the folder read-only under `/work`
+(the image's working directory) and pass paths relative to `/work`:
+
+```bash
+docker run --rm -v "$PWD/contracts:/work/contracts:ro" ghcr.io/s-idd/dcg-contract-cli:main \
+  check-compat --base contracts/orders.created/v1.json \
+  --candidate contracts/orders.created/v2.json --mode BACKWARD
+```
+
+The command exits 0 when the check passes and 1 when it finds breaking changes, so it can gate
+a script or a CI step. Run it with `--help` to list the other commands.
+
+To run Compose with the published service image instead of building it, point the `image:` of
+`contract-service` at `ghcr.io/s-idd/dcg-contract-service:<tag>` in a
+`docker-compose.override.yml` and start with `DCG_COMPOSE_BUILD_ENABLED=false` (or
+`docker compose up --no-build`).
+
+To check an image the same way CI does, run the smoke test locally:
+
+```bash
+bash scripts/ci/smoke-images.sh \
+  --cli ghcr.io/s-idd/dcg-contract-cli:main \
+  --service ghcr.io/s-idd/dcg-contract-service:main
+```
