@@ -6,8 +6,6 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 
-COPY .mvn .mvn
-COPY mvnw mvnw
 COPY pom.xml pom.xml
 COPY contract-core/pom.xml contract-core/pom.xml
 COPY contract-cli/pom.xml contract-cli/pom.xml
@@ -20,25 +18,27 @@ COPY contract-gradle-plugin/pom.xml contract-gradle-plugin/pom.xml
 COPY examples/dcg-spring-boot-realworld-demo/pom.xml examples/dcg-spring-boot-realworld-demo/pom.xml
 COPY examples/spring-boot-realworld-demo/pom.xml examples/spring-boot-realworld-demo/pom.xml
 
-RUN chmod +x mvnw
 COPY contract-core/src contract-core/src
 COPY contract-cli/src contract-cli/src
 
 RUN --mount=type=cache,target=/root/.m2 set -eux; \
     for attempt in 1 2 3; do \
-      MAVEN_CONFIG="" ./mvnw \
+      mvn \
+        --batch-mode \
         -pl contract-cli \
         -am \
         -DskipTests \
         -Dmaven.wagon.http.retryHandler.count=5 \
         -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
+        -Daether.connector.http.retryHandler.count=5 \
         package && break; \
       if [ "$attempt" -eq 3 ]; then \
         echo "Maven package failed after ${attempt} attempts"; \
         exit 1; \
       fi; \
-      echo "Retrying Maven package (attempt $((attempt + 1)) of 3) after transient failure..."; \
-      sleep 5; \
+      if [ "$attempt" -eq 1 ]; then wait_seconds=15; else wait_seconds=45; fi; \
+      echo "Retrying Maven package (attempt $((attempt + 1)) of 3) in ${wait_seconds}s after transient failure..."; \
+      sleep "$wait_seconds"; \
     done
 
 FROM eclipse-temurin:21-jre-jammy
