@@ -28,17 +28,17 @@ public class CheckRunRecorder {
   private static final String DEFAULT_COMPATIBILITY_MODE = "BACKWARD";
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-  public void record(
+  public String record(
       Path dbPath,
       String contractId,
       String baseVersion,
       String candidateVersion,
       CompatibilityResult result,
       String commitSha) {
-    record(dbPath, contractId, baseVersion, candidateVersion, result, commitSha, CompatibilityMode.BACKWARD);
+    return record(dbPath, contractId, baseVersion, candidateVersion, result, commitSha, CompatibilityMode.BACKWARD);
   }
 
-  public void record(
+  public String record(
       Path dbPath,
       String contractId,
       String baseVersion,
@@ -47,7 +47,7 @@ public class CheckRunRecorder {
       String commitSha,
       CompatibilityMode mode) {
     String sqliteJdbcUrl = SQLITE_JDBC_PREFIX + dbPath;
-    record(
+    return record(
         sqliteJdbcUrl,
         null,
         null,
@@ -60,7 +60,7 @@ public class CheckRunRecorder {
         mode);
   }
 
-  public void record(
+  public String record(
       String jdbcUrl,
       String username,
       String password,
@@ -69,10 +69,10 @@ public class CheckRunRecorder {
       String candidateVersion,
       CompatibilityResult result,
       String commitSha) {
-    record(jdbcUrl, username, password, contractId, baseVersion, candidateVersion, result, commitSha, null);
+    return record(jdbcUrl, username, password, contractId, baseVersion, candidateVersion, result, commitSha, null);
   }
 
-  public void record(
+  public String record(
       String jdbcUrl,
       String username,
       String password,
@@ -83,7 +83,7 @@ public class CheckRunRecorder {
       String commitSha,
       CompatibilityMode mode) {
     String dbTarget = sanitizeJdbcUrl(jdbcUrl);
-    record(
+    return record(
         jdbcUrl,
         username,
         password,
@@ -96,7 +96,7 @@ public class CheckRunRecorder {
         mode);
   }
 
-  private void record(
+  private String record(
       String jdbcUrl,
       String username,
       String password,
@@ -117,7 +117,7 @@ public class CheckRunRecorder {
       }
       migrateSchema(jdbcUrl, username, password);
       try (Connection connection = openConnection(jdbcUrl, username, password)) {
-        insertRow(connection, dbTarget, contractId, baseVersion, candidateVersion, result, commitSha, mode);
+        return insertRow(connection, dbTarget, contractId, baseVersion, candidateVersion, result, commitSha, mode);
       }
     } catch (SQLException e) {
       logDbFailure("record_check_run", dbTarget, contractId, baseVersion, candidateVersion, commitSha, e);
@@ -143,7 +143,7 @@ public class CheckRunRecorder {
     return jdbcUrl != null && jdbcUrl.startsWith(MYSQL_JDBC_PREFIX);
   }
 
-  private void insertRow(
+  private String insertRow(
       Connection connection,
       String dbTarget,
       String contractId,
@@ -203,6 +203,7 @@ public class CheckRunRecorder {
           commitSha,
           logError);
     }
+    return runId;
   }
 
   private String toJsonArray(java.util.List<String> values) {
