@@ -38,10 +38,14 @@ docker exec dcg-postgres psql -U contracts_app -d contracts \
 ## 2. Start Docker Stack
 
 ```bash
-cp config/compose.env.example .env
-docker compose --env-file .env -f docker-compose.yml up --build -d
-docker compose --env-file .env -f docker-compose.yml ps
+cp config/compose.s3-beta.env.example .env.s3-beta
+chmod 600 .env.s3-beta
+docker compose --env-file .env.s3-beta -f docker-compose.yml up --build -d
+docker compose --env-file .env.s3-beta -f docker-compose.yml ps
 ```
+
+`.env.s3-beta` is ignored by Git. It is the same file that `docs/how-to-s3-beta.md` and
+`scripts/demo/run-s3-beta-demo.sh` use.
 
 Health is intentionally public:
 
@@ -157,7 +161,7 @@ export CONTRACTS_ARTIFACT_S3_FALLBACK_ENABLED="false"
 export CONTRACTS_ARTIFACT_S3_LOCAL_CACHE_ROOT="/tmp/dcg-contracts-cache"
 export CONTRACTS_ARTIFACT_S3_SERVER_SIDE_ENCRYPTION="AES256"
 
-docker compose --env-file .env -f docker-compose.yml up --build -d
+docker compose --env-file .env.s3-beta -f docker-compose.yml up --build -d
 curl -fsS "$DCG_SERVICE_URL/actuator/health"
 scripts/aws/s3-artifact-demo.sh seed-contract
 scripts/aws/s3-artifact-demo.sh verify
