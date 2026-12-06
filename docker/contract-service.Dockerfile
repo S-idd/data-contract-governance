@@ -14,29 +14,52 @@ COPY contract-gradle-plugin/pom.xml contract-gradle-plugin/pom.xml
 COPY examples/dcg-spring-boot-realworld-demo/pom.xml examples/dcg-spring-boot-realworld-demo/pom.xml
 COPY examples/spring-boot-realworld-demo/pom.xml examples/spring-boot-realworld-demo/pom.xml
 
+# Step 1: resolve every dependency and plugin needed to package contract-service, from the poms only.
+# This runs the same `package` as step 2, but with no sources yet: Maven resolves the real
+# dependency graph (dependencyManagement included) and loads every plugin bound to the lifecycle.
+# dependency:go-offline is not enough here: it resolves transitive versions without our
+# dependencyManagement (for example jackson 2.15.2 from flyway instead of the managed 2.22.x),
+# so the offline package in step 2 failed. The repository lives in the image layer (no cache
+# mount), so this layer is reused from the buildx layer cache (GHA cache in CI) until a pom.xml
+# changes, and step 2 downloads nothing.
+ENV MAVEN_REPO=/opt/maven-repo
+RUN set -eux; \
+    for attempt in 1 2 3; do \
+      mvn \
+        --batch-mode \
+        -Dmaven.repo.local="$MAVEN_REPO" \
+        -pl contract-service \
+        -am \
+        -Dmaven.wagon.http.retryHandler.count=5 \
+        -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
+        -Daether.connector.http.retryHandler.count=5 \
+        -DskipTests \
+        -Dspring-boot.repackage.skip=true \
+        package \
+        && break; \
+      if [ "$attempt" -eq 3 ]; then \
+        echo "Maven dependency resolution failed after ${attempt} attempts"; \
+        exit 1; \
+      fi; \
+      if [ "$attempt" -eq 1 ]; then wait_seconds=15; else wait_seconds=45; fi; \
+      echo "Retrying Maven dependency resolution (attempt $((attempt + 1)) of 3) in ${wait_seconds}s after transient failure..."; \
+      sleep "$wait_seconds"; \
+    done; \
+    find . -name target -type d -prune -exec rm -rf {} +
+
+# Step 2: copy the sources and package offline.
 COPY contract-core/src contract-core/src
 COPY contract-service/src contract-service/src
 COPY contracts contracts
 
-RUN --mount=type=cache,target=/root/.m2 set -eux; \
-    for attempt in 1 2 3; do \
-      mvn \
-        --batch-mode \
-        -pl contract-service \
-        -am \
-        -DskipTests \
-        -Dmaven.wagon.http.retryHandler.count=5 \
-        -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
-        -Daether.connector.http.retryHandler.count=5 \
-        package && break; \
-      if [ "$attempt" -eq 3 ]; then \
-        echo "Maven package failed after ${attempt} attempts"; \
-        exit 1; \
-      fi; \
-      if [ "$attempt" -eq 1 ]; then wait_seconds=15; else wait_seconds=45; fi; \
-      echo "Retrying Maven package (attempt $((attempt + 1)) of 3) in ${wait_seconds}s after transient failure..."; \
-      sleep "$wait_seconds"; \
-    done
+RUN mvn \
+      --batch-mode \
+      --offline \
+      -Dmaven.repo.local="$MAVEN_REPO" \
+      -pl contract-service \
+      -am \
+      -DskipTests \
+      package
 
 FROM eclipse-temurin:21-jre-jammy
 
