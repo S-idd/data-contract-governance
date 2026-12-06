@@ -95,8 +95,10 @@ public class CheckCompatCommand implements Callable<Integer> {
     }
 
     try {
-      if (persistIfRequested(result)) {
+      String runId = persistIfRequested(result);
+      if (runId != null) {
         System.out.println("Persistence: RECORDED");
+        System.out.println("Run id: " + runId);
       }
     } catch (RuntimeException ex) {
       System.err.println("Persistence failed: " + ex.getMessage());
@@ -151,11 +153,12 @@ public class CheckCompatCommand implements Callable<Integer> {
     }
   }
 
-  private boolean persistIfRequested(CompatibilityResult result) {
+  /** Returns the recorded run id, or {@code null} when no recording was requested. */
+  private String persistIfRequested(CompatibilityResult result) {
     boolean persistToSqlite = recordDbPath != null;
     boolean persistToJdbc = recordJdbcUrl != null && !recordJdbcUrl.isBlank();
     if (!persistToSqlite && !persistToJdbc) {
-      return false;
+      return null;
     }
     if (persistToSqlite && persistToJdbc) {
       throw new IllegalStateException("Use either --record-db or --record-jdbc-url, not both.");
@@ -169,15 +172,14 @@ public class CheckCompatCommand implements Callable<Integer> {
     CheckRunRecorder recorder = createRecorder();
 
     if (persistToSqlite) {
-      recorder.record(recordDbPath, contractId, baseVersion, candidateVersion, result, commitSha, mode);
-      return true;
+      return recorder.record(recordDbPath, contractId, baseVersion, candidateVersion, result, commitSha, mode);
     }
 
     String resolvedUsername = resolveCredential(recordDbUser, recordDbUserEnv, "--record-db-user-env");
     String resolvedPassword =
         resolveCredential(recordDbPassword, recordDbPasswordEnv, "--record-db-password-env");
 
-    recorder.record(
+    return recorder.record(
         recordJdbcUrl.trim(),
         resolvedUsername,
         resolvedPassword,
@@ -187,7 +189,6 @@ public class CheckCompatCommand implements Callable<Integer> {
         result,
         commitSha,
         mode);
-    return true;
   }
 
   private String versionName(Path path) {
