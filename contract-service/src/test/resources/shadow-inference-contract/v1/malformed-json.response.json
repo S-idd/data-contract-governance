@@ -1,0 +1,1 @@
+{"error":{"code":"INVALID_REQUEST_JSON","message":"request body does not match the inference contract: Failed to parse the request body as JSON: base_schema: EOF while parsing a value at line 2 column 0"}}

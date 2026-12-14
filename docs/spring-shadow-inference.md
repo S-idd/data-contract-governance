@@ -54,6 +54,20 @@ database table is introduced. Successful calls emit `event=shadow_inference_pred
 
 Failed calls emit `event=shadow_inference_call_failed`, retain the authoritative context, set
 `agreement=NOT_APPLICABLE`, and record a distinct `failure_stage`, error type, and compact message.
+When the model answers non-2xx with its v1 error envelope (`{"error":{"code","message"}}`), the
+line keeps `failure_stage=HTTP_ERROR` and every field above, and appends `error_code=<code>` and
+`error_detail=<message>` after them. Both values are made log-safe (whitespace, `=`, `:` and quotes
+become `_`) and the message is cut to 160 characters. Without the envelope, nothing is appended.
+
+### API contract fixtures
+
+DCG replays dcgaimodel's frozen API v1 fixtures (`contracts/shadow-inference/v1/`) in
+`ShadowInferenceContractTest`: the request DCG builds must equal `request.json`, `response-200.json`
+must map exactly, and every error case must fail open with its `error_code` logged. The copy lives in
+`contract-service/src/test/resources/shadow-inference-contract/v1/`, pinned by its `SOURCE` file.
+Move the pin with `scripts/dev/sync-shadow-contract.sh <dcgaimodel-commit>` (verifies every sha256
+in `index.json`); CI runs `scripts/dev/sync-shadow-contract.sh --check` to catch local edits.
+
 An unexpected observer-dispatch defect emits `event=shadow_inference_dispatch_failed` from the
 runner, after the authoritative result has already been persisted.
 

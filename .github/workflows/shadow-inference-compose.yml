@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: S-idd/dcgaimodel
-          ref: ef819fe58865c643a240ee067cf61d506f04a778
+          ref: ea34c44eb225fcc6c71d6befe1faee56fcdb4ceb
           path: dcgaimodel
 
       - name: Record integration revisions
@@ -67,7 +67,7 @@ jobs:
             -am \
             -DskipITs \
             -Dsurefire.failIfNoSpecifiedTests=false \
-            -Dtest=ShadowInferenceObserverTest,CheckRunnerIntegrationTest,CheckRunnerShadowIsolationTest,HttpShadowInferenceGatewayTest,DemoComparisonServiceTest \
+            -Dtest=ShadowInferenceObserverTest,ShadowInferenceContractTest,CheckRunnerIntegrationTest,CheckRunnerShadowIsolationTest,HttpShadowInferenceGatewayTest,DemoComparisonServiceTest \
             test
 
       - name: Run Compose integration verifier

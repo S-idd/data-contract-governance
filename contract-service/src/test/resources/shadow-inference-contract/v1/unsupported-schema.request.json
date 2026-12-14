@@ -1,0 +1,19 @@
+{
+  "base_schema": {
+    "type": "object",
+    "properties": {
+      "item": {
+        "$ref": "#/definitions/Item"
+      }
+    }
+  },
+  "candidate_schema": {
+    "type": "object",
+    "properties": {
+      "item": {
+        "type": "object"
+      }
+    }
+  },
+  "policy_pack": "baseline"
+}

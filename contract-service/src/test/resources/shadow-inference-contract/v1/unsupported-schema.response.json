@@ -1,0 +1,1 @@
+{"error":{"code":"UNSUPPORTED_SCHEMA","message":"base_schema at $.properties.item has no `type`; type-less and $ref-only nodes are outside the V6 inference contract"}}

@@ -1,0 +1,2 @@
+# Vendored contract fixtures are compared byte-for-byte against their sha256; never convert line endings.
+contract-service/src/test/resources/shadow-inference-contract/** -text
