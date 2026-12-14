@@ -87,6 +87,59 @@ class ShadowInferenceObserverTest {
   }
 
   @Test
+  void appendsTheModelErrorCodeAfterEveryExistingFailureField(CapturedOutput output)
+      throws Exception {
+    SchemaPaths schemas = writeSchemas();
+    ShadowInferenceObserver observer = new ShadowInferenceObserver(
+        enabledProperties(),
+        request -> {
+          throw new ShadowInferenceException("HTTP_ERROR",
+              "shadow inference returned HTTP status 400", "INVALID_SCHEMA", "bad_schema");
+        },
+        new ObjectMapper(),
+        Runnable::run);
+
+    observer.observe(observation(schemas, CompatibilityResult.pass()));
+
+    String line = output.toString().lines()
+        .filter(l -> l.contains("event=shadow_inference_call_failed"))
+        .findFirst()
+        .orElseThrow();
+    assertTrue(line.contains("role=LOG_ONLY"), line);
+    assertTrue(line.contains("authoritative_status=PASS"), line);
+    assertTrue(line.contains("agreement=NOT_APPLICABLE"), line);
+    assertTrue(line.endsWith(
+        " failure_stage=HTTP_ERROR error_type=ShadowInferenceException"
+            + " error_message=shadow_inference_returned_HTTP_status_400"
+            + " error_code=INVALID_SCHEMA error_detail=bad_schema"), line);
+  }
+
+  @Test
+  void failureLineIsUnchangedWhenThereIsNoErrorEnvelope(CapturedOutput output)
+      throws Exception {
+    SchemaPaths schemas = writeSchemas();
+    ShadowInferenceObserver observer = new ShadowInferenceObserver(
+        enabledProperties(),
+        request -> {
+          throw new ShadowInferenceException("HTTP_ERROR",
+              "shadow inference returned HTTP status 502");
+        },
+        new ObjectMapper(),
+        Runnable::run);
+
+    observer.observe(observation(schemas, CompatibilityResult.pass()));
+
+    String line = output.toString().lines()
+        .filter(l -> l.contains("event=shadow_inference_call_failed"))
+        .findFirst()
+        .orElseThrow();
+    assertTrue(line.endsWith(
+        " failure_stage=HTTP_ERROR error_type=ShadowInferenceException"
+            + " error_message=shadow_inference_returned_HTTP_status_502"), line);
+    assertFalse(line.contains("error_code="), line);
+  }
+
+  @Test
   void observeReturnsWithoutWaitingForTheNetworkCall() throws Exception {
     SchemaPaths schemas = writeSchemas();
     CountDownLatch gatewayStarted = new CountDownLatch(1);

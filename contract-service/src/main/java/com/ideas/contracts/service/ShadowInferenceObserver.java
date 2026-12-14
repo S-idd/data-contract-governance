@@ -260,7 +260,7 @@ class ShadowInferenceObserver {
       Throwable error) {
     CompatibilityResult result = observation.authoritativeResult();
     LOGGER.warn(
-        "event=shadow_inference_call_failed component=shadow_inference role=LOG_ONLY observed_at={} contract_id={} run_id={} base_version={} candidate_version={} commit_sha={} base_schema_sha256={} candidate_schema_sha256={} authoritative_label={} authoritative_status={} compatibility_mode={} policy_pack={} agreement_basis=ALL_THREE agreement=NOT_APPLICABLE failure_stage={} error_type={} error_message={}",
+        "event=shadow_inference_call_failed component=shadow_inference role=LOG_ONLY observed_at={} contract_id={} run_id={} base_version={} candidate_version={} commit_sha={} base_schema_sha256={} candidate_schema_sha256={} authoritative_label={} authoritative_status={} compatibility_mode={} policy_pack={} agreement_basis=ALL_THREE agreement=NOT_APPLICABLE failure_stage={} error_type={} error_message={}{}",
         observedAt,
         safe(observation.contractId()),
         safe(observation.runId()),
@@ -275,7 +275,24 @@ class ShadowInferenceObserver {
         safe(observation.policyPack()),
         safe(failureStage),
         error.getClass().getSimpleName(),
-        safe(error.getMessage()));
+        safe(error.getMessage()),
+        upstreamError(error));
+  }
+
+  /**
+   * Appended after every existing field, only when the model service answered with its error
+   * envelope: " error_code=<code>" plus " error_detail=<truncated message>" when it had one.
+   * Both values are already log-safe (see HttpShadowInferenceGateway#logSafe).
+   */
+  private static String upstreamError(Throwable error) {
+    if (!(error instanceof ShadowInferenceException shadow) || shadow.errorCode() == null) {
+      return "";
+    }
+    String suffix = " error_code=" + shadow.errorCode();
+    if (shadow.errorDetail() != null) {
+      suffix += " error_detail=" + shadow.errorDetail();
+    }
+    return suffix;
   }
 
   private String authoritativeLabel(CompatibilityResult result) {

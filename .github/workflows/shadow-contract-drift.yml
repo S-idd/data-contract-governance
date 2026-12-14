@@ -1,0 +1,35 @@
+name: Shadow-inference contract drift
+
+# The vendored dcgaimodel API v1 fixtures must stay byte-identical to the dcgaimodel commit
+# named in their SOURCE file. To move the pin, run scripts/dev/sync-shadow-contract.sh <commit>.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/shadow-contract-drift.yml"
+      - "scripts/dev/sync-shadow-contract.sh"
+      - "contract-service/src/test/resources/shadow-inference-contract/**"
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - ".github/workflows/shadow-contract-drift.yml"
+      - "scripts/dev/sync-shadow-contract.sh"
+      - "contract-service/src/test/resources/shadow-inference-contract/**"
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: Vendored fixtures match the pinned dcgaimodel commit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Re-download at the SOURCE commit and compare
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: scripts/dev/sync-shadow-contract.sh --check

@@ -1,0 +1,1 @@
+{"error":{"code":"INVALID_SCHEMA","message":"base_schema is not a valid JSON Schema: 42 is not valid under any of the schemas listed in the 'anyOf' keyword"}}

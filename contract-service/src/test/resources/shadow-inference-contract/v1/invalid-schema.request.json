@@ -1,0 +1,14 @@
+{
+  "base_schema": {
+    "type": 42
+  },
+  "candidate_schema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    }
+  },
+  "policy_pack": "baseline"
+}

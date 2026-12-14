@@ -1,6 +1,7 @@
 package com.ideas.contracts.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.ConnectException;
@@ -25,6 +26,9 @@ class HttpShadowInferenceGateway implements ShadowInferenceGateway {
       Set.of("20260826", "20260827", "20260828");
   private static final Set<String> LABELS = Set.of("SAFE", "WARNING", "BREAKING");
   private static final Duration DEFAULT_TIMEOUT = Duration.ofMillis(500);
+  private static final int MAX_ERROR_BODY_CHARS = 64 * 1024;
+  private static final int MAX_ERROR_CODE_CHARS = 64;
+  private static final int MAX_ERROR_MESSAGE_CHARS = 160;
 
   private final ShadowInferenceProperties properties;
   private final ObjectMapper objectMapper;
@@ -64,9 +68,7 @@ class HttpShadowInferenceGateway implements ShadowInferenceGateway {
           httpRequest,
           HttpResponse.BodyHandlers.ofString());
       if (response.statusCode() < 200 || response.statusCode() >= 300) {
-        throw new ShadowInferenceException(
-            "HTTP_ERROR",
-            "shadow inference returned HTTP status " + response.statusCode());
+        throw httpError(response.statusCode(), response.body());
       }
       return parseResponse(response.body());
     } catch (HttpTimeoutException error) {
@@ -94,6 +96,74 @@ class HttpShadowInferenceGateway implements ShadowInferenceGateway {
     validateResponse(response);
     return response;
   }
+
+  /**
+   * Maps a non-2xx response to HTTP_ERROR. When the body is the model service's error envelope
+   * ({@code {"error":{"code":"...","message":"..."}}}) its code and a truncated message are
+   * attached for logging only; the failure stage and message stay the same as without it.
+   */
+  ShadowInferenceException httpError(int status, String body) {
+    String message = "shadow inference returned HTTP status " + status;
+    ErrorEnvelope envelope = parseErrorEnvelope(body);
+    if (envelope == null) {
+      return new ShadowInferenceException("HTTP_ERROR", message);
+    }
+    return new ShadowInferenceException(
+        "HTTP_ERROR", message, envelope.code(), envelope.message());
+  }
+
+  private ErrorEnvelope parseErrorEnvelope(String body) {
+    if (body == null || body.isBlank() || body.length() > MAX_ERROR_BODY_CHARS) {
+      return null;
+    }
+    final JsonNode root;
+    try {
+      root = objectMapper.readTree(body);
+    } catch (JsonProcessingException error) {
+      return null;
+    }
+    JsonNode error = root == null ? null : root.get("error");
+    if (error == null || !error.isObject()) {
+      return null;
+    }
+    JsonNode code = error.get("code");
+    if (code == null || !code.isTextual()) {
+      return null;
+    }
+    String safeCode = logSafe(code.asText(), MAX_ERROR_CODE_CHARS);
+    if (safeCode == null) {
+      return null;
+    }
+    JsonNode detail = error.get("message");
+    String safeDetail = detail != null && detail.isTextual()
+        ? logSafe(detail.asText(), MAX_ERROR_MESSAGE_CHARS)
+        : null;
+    return new ErrorEnvelope(safeCode, safeDetail);
+  }
+
+  /**
+   * Makes an upstream string safe for one key=value token in a log line: anything outside
+   * {@code [A-Za-z0-9._,;/()'`$+-]} (whitespace, '=', ':', quotes, control characters) becomes
+   * '_', so the value can neither split the line nor fake another field. Truncated to
+   * {@code max} characters with a "..." suffix.
+   */
+  static String logSafe(String value, int max) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    StringBuilder out = new StringBuilder();
+    value.strip().codePoints().forEach(cp -> out.append(
+        cp < 128 && (Character.isLetterOrDigit(cp) || "._,;/()'`$+-".indexOf(cp) >= 0)
+            ? (char) cp
+            : '_'));
+    String safe = out.toString();
+    if (safe.length() > max) {
+      safe = safe.substring(0, max - 3) + "...";
+    }
+    return safe;
+  }
+
+  private record ErrorEnvelope(String code, String message) {}
 
   static String transportFailureStage(IOException error) {
     if (error instanceof HttpTimeoutException) {
