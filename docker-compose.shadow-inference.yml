@@ -14,7 +14,8 @@ services:
     cpus: ${DCG_AI_MODEL_CPUS:-1.0}
     pids_limit: ${DCG_AI_MODEL_PIDS_LIMIT:-128}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health/ready >/dev/null || exit 1"]
+      # The dcgaimodel image ships no curl; its binary probes /health/ready itself.
+      test: ["CMD", "/usr/local/bin/dcgaimodel", "healthcheck"]
       interval: 15s
       timeout: 5s
       retries: 8
