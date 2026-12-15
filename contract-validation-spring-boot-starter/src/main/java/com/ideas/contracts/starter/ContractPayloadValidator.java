@@ -2,28 +2,37 @@ package com.ideas.contracts.starter;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SpecVersion;
-import com.networknt.schema.ValidationMessage;
+import com.networknt.schema.Error;
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SchemaRegistryConfig;
+import com.networknt.schema.SpecificationVersion;
+import com.networknt.schema.path.PathType;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Comparator;
-import java.util.Set;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 public class ContractPayloadValidator {
   private final Path contractsRoot;
   private final ObjectMapper objectMapper;
-  private final JsonSchemaFactory schemaFactory;
-  private final ConcurrentMap<Path, JsonSchema> schemaCache;
+  private final SchemaRegistry schemaRegistry;
+  private final ConcurrentMap<Path, Schema> schemaCache;
 
   public ContractPayloadValidator(String contractsRoot, ObjectMapper objectMapper) {
     this.contractsRoot = Paths.get(contractsRoot == null || contractsRoot.isBlank() ? "contracts" : contractsRoot);
     this.objectMapper = objectMapper == null ? new ObjectMapper() : objectMapper;
-    this.schemaFactory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012);
+    // LEGACY paths ("$.customer.age") keep the exception text identical to json-schema-validator 1.x;
+    // the 2.x default is JSON Pointer ("/customer/age").
+    // Contracts are local files: never fetch a remote $ref (also the 2.x default, made explicit).
+    this.schemaRegistry = SchemaRegistry.withDefaultDialect(
+        SpecificationVersion.DRAFT_2020_12,
+        builder -> builder
+            .schemaRegistryConfig(SchemaRegistryConfig.builder().pathType(PathType.LEGACY).build())
+            .schemaLoader(loader -> loader.fetchRemoteResources(false)));
     this.schemaCache = new ConcurrentHashMap<>();
   }
 
@@ -32,12 +41,13 @@ public class ContractPayloadValidator {
       throw new ContractPayloadValidationException("Payload must not be null.");
     }
     Path schemaPath = resolveSchemaPath(contractId, version);
-    JsonSchema schema = schemaCache.computeIfAbsent(schemaPath, this::loadSchema);
+    Schema schema = schemaCache.computeIfAbsent(schemaPath, this::loadSchema);
     JsonNode payloadNode = objectMapper.valueToTree(payload);
-    Set<ValidationMessage> errors = schema.validate(payloadNode);
+    List<Error> errors = schema.validate(payloadNode);
     if (!errors.isEmpty()) {
       String message = errors.stream()
-          .map(ValidationMessage::getMessage)
+          // 2.x getMessage() no longer includes the instance location; toString() is "<location>: <message>".
+          .map(Error::toString)
           .sorted(Comparator.naturalOrder())
           .findFirst()
           .orElse("Payload does not satisfy contract schema.");
@@ -45,10 +55,10 @@ public class ContractPayloadValidator {
     }
   }
 
-  private JsonSchema loadSchema(Path schemaPath) {
+  private Schema loadSchema(Path schemaPath) {
     try {
       JsonNode schemaNode = objectMapper.readTree(schemaPath.toFile());
-      return schemaFactory.getSchema(schemaNode);
+      return schemaRegistry.getSchema(schemaNode);
     } catch (Exception ex) {
       throw new ContractPayloadValidationException("Unable to load schema: " + schemaPath, ex);
     }
