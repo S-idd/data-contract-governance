@@ -7,6 +7,12 @@ on:
       - master
   pull_request:
 
+# Maven resolves `central` through Google's Maven Central mirror (repo.maven.apache.org answers
+# busy shared runners with HTTP 429). Set MAVEN_MIRROR_URL to "" to use Maven Central directly.
+env:
+  MAVEN_MIRROR_URL: https://maven-central.storage-download.googleapis.com/maven2/
+  MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -23,6 +29,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+
+      - name: Use the Maven Central mirror
+        run: bash scripts/ci/write-maven-settings.sh "$MAVEN_MIRROR_URL" "$HOME/.m2/settings.xml"
 
       - name: Build and test
         run: mvn --batch-mode --no-transfer-progress test

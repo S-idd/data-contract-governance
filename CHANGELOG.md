@@ -17,6 +17,9 @@ described in [the release policy](docs/release-and-versioning.md).
   `ContractPayloadValidationException` messages are unchanged (pinned by a test). The dependency
   moved from `contract-core`, which never used it, to the starter; code that relied on getting it
   transitively through `contract-core` must declare it.
+- Docker image builds and CI Maven steps resolve Maven Central through Google's mirror
+  (`https://maven-central.storage-download.googleapis.com/maven2/`) to avoid HTTP 429 from
+  `repo.maven.apache.org`. Build with `--build-arg MAVEN_MIRROR_URL=` to use Maven Central directly.
 
 ## [4.0.0-rc.1] - 2026-10-04 (source prerelease)
 

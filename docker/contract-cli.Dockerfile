@@ -26,11 +26,19 @@ COPY examples/spring-boot-realworld-demo/pom.xml examples/spring-boot-realworld-
 # so the offline package in step 2 failed. The repository lives in the image layer (no cache
 # mount), so this layer is reused from the buildx layer cache (GHA cache in CI) until a pom.xml
 # changes, and step 2 downloads nothing.
+# MAVEN_MIRROR_URL: where `central` resolves from. Default: Google's Maven Central mirror, which
+# does not rate-limit shared CI runners the way repo.maven.apache.org does (HTTP 429). Build with
+# --build-arg MAVEN_MIRROR_URL= to resolve from Maven Central directly.
+ARG MAVEN_MIRROR_URL=https://maven-central.storage-download.googleapis.com/maven2/
+COPY scripts/ci/write-maven-settings.sh /usr/local/bin/write-maven-settings.sh
 ENV MAVEN_REPO=/opt/maven-repo
+ENV MAVEN_SETTINGS=/opt/maven-settings.xml
 RUN set -eux; \
+    sh /usr/local/bin/write-maven-settings.sh "$MAVEN_MIRROR_URL" "$MAVEN_SETTINGS"; \
     for attempt in 1 2 3; do \
       mvn \
         --batch-mode \
+        --settings "$MAVEN_SETTINGS" \
         -Dmaven.repo.local="$MAVEN_REPO" \
         -pl contract-cli \
         -am \
@@ -58,6 +66,7 @@ COPY contract-cli/src contract-cli/src
 RUN mvn \
       --batch-mode \
       --offline \
+      --settings "$MAVEN_SETTINGS" \
       -Dmaven.repo.local="$MAVEN_REPO" \
       -pl contract-cli \
       -am \
