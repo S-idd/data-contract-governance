@@ -11,6 +11,13 @@ described in [the release policy](docs/release-and-versioning.md).
 - Open-source contribution, security, support, release, and production-boundary documentation.
 - CI checks for secret scanning, dependency review, vulnerability scanning, and SBOM generation.
 
+### Changed
+
+- `contract-validation-spring-boot-starter` uses networknt `json-schema-validator` 2.0.8 (was 1.5.4).
+  `ContractPayloadValidationException` messages are unchanged (pinned by a test). The dependency
+  moved from `contract-core`, which never used it, to the starter; code that relied on getting it
+  transitively through `contract-core` must declare it.
+
 ## [4.0.0-rc.1] - 2026-10-04 (source prerelease)
 
 - Selected Java-led archive version for native macOS ARM64 and Linux x64 on WSL2; Compose is excluded.
