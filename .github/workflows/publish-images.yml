@@ -21,6 +21,7 @@ on:
       - "mvnw"
       - "contracts/**"
       - "scripts/ci/smoke-images.sh"
+      - "scripts/ci/write-maven-settings.sh"
       - ".github/workflows/publish-images.yml"
   push:
     branches:
@@ -28,6 +29,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      no-cache:
+        description: "Cold build: ignore the GHA layer cache (dependencies resolve from scratch)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,6 +44,9 @@ concurrency:
 
 env:
   IMAGE_PREFIX: ghcr.io/s-idd/dcg-
+  # The Dockerfiles resolve `central` through this mirror (repo.maven.apache.org answers busy shared
+  # runners with HTTP 429). Set it to "" to resolve from Maven Central directly.
+  MAVEN_MIRROR_URL: https://maven-central.storage-download.googleapis.com/maven2/
 
 jobs:
   build-pr:
@@ -84,6 +93,8 @@ jobs:
           context: .
           file: docker/${{ matrix.image }}.Dockerfile
           platforms: ${{ matrix.platform }}
+          build-args: |
+            MAVEN_MIRROR_URL=${{ env.MAVEN_MIRROR_URL }}
           load: true
           push: false
           tags: dcg-smoke/${{ matrix.image }}:${{ matrix.arch }}
@@ -152,12 +163,17 @@ jobs:
           context: .
           file: docker/${{ matrix.image }}.Dockerfile
           platforms: ${{ matrix.platform }}
+          build-args: |
+            MAVEN_MIRROR_URL=${{ env.MAVEN_MIRROR_URL }}
           load: true
           push: false
           tags: dcg-smoke/${{ matrix.image }}:${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+          # Dispatch with no-cache to prove a cold build resolves. The push step below reuses
+          # this build's layers from the runner's builder, so it does not resolve again.
+          no-cache: ${{ inputs.no-cache == true }}
 
       - name: Smoke test
         run: bash scripts/ci/smoke-images.sh ${{ matrix.smoke-flag }} "dcg-smoke/${{ matrix.image }}:${{ matrix.arch }}"
@@ -169,6 +185,8 @@ jobs:
           context: .
           file: docker/${{ matrix.image }}.Dockerfile
           platforms: ${{ matrix.platform }}
+          build-args: |
+            MAVEN_MIRROR_URL=${{ env.MAVEN_MIRROR_URL }}
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=${{ env.IMAGE_PREFIX }}${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
